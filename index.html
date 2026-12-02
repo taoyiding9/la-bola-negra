@@ -69,6 +69,16 @@ html,body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-se
 .pcard .meta{display:none}
 /* 牌堆后方的层叠牌 */
 .pcard.behind{pointer-events:none}
+/* ── 牌堆索引：快速跳转 ── */
+.deckidx{position:fixed;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));z-index:15;
+  display:flex;justify-content:center;gap:5px;padding:0 12px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+.deckidx::-webkit-scrollbar{display:none}
+.idx{width:9px;height:9px;border-radius:50%;flex:0 0 auto;cursor:pointer;padding:0;border:none;
+  background:#3a3a42;transition:transform .2s,background .2s,box-shadow .2s}
+.idx.on{background:#ff6b9d;transform:scale(1.5);box-shadow:0 0 10px rgba(255,107,157,.7)}
+.idx.a2{background:#4a4a52}
+.idx.a2.on{background:#f7a8c6}
+
 /* ── 单元页：四球 ── */
 .unitview{position:fixed;inset:0;background:#08080b;display:none;flex-direction:column;overflow:hidden;z-index:30}
 .unitview.show{display:flex}
@@ -139,10 +149,11 @@ html,body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-se
   <div class="hd">
     <div class="t1">la bola negra</div>
     <div class="t2">为了读懂 Lorca</div>
-    <div style="font-size:.5rem;color:rgba(255,255,255,.25);letter-spacing:.2em;margin-top:4px">v20</div>
+    <div style="font-size:.5rem;color:rgba(255,255,255,.25);letter-spacing:.2em;margin-top:4px">v22</div>
   </div>
   <div class="deckview" id="deckview">
     <div class="stack" id="stack"></div>
+    <div class="deckidx" id="deckidx"></div>
   </div>
   <div class="unitview" id="unitview">
     <div class="ubar">
@@ -204,6 +215,36 @@ window.app = (function(){
     apply(els[0],UNITS[cur]?cur:null,0);
     apply(els[1],UNITS[cur+1]?cur+1:null,1);
     apply(els[2],UNITS[cur+2]?cur+2:null,2);
+    renderIdx();
+  }
+  function renderIdx(){
+    var box=document.getElementById('deckidx');
+    if(!box) return;
+    if(!box.childNodes.length){
+      var h='';
+      for(var i=0;i<UNITS.length;i++){
+        h+='<button class="idx '+(UNITS[i].lv==='A2'?'a2':'')+'" data-i="'+i+'" onclick="app.jump('+i+')" aria-label="Unidad '+(i+1)+'"></button>';
+      }
+      box.innerHTML=h;
+    }
+    var dots=box.querySelectorAll('.idx');
+    for(var j=0;j<dots.length;j++){
+      dots[j].classList.toggle('on', j===cur);
+    }
+  }
+  function jump(i){
+    if(busy||i===cur) return;
+    busy=true;
+    // 直接跳转：当前牌淡出，目标牌淡入
+    els[0].style.transition='opacity .18s ease';
+    els[0].style.opacity='0';
+    setTimeout(function(){
+      cur=i;
+      render();
+      els[0].style.transition='transform .55s cubic-bezier(.19,1,.22,1),opacity .4s ease';
+      els[0].style.opacity='1';
+      busy=false;
+    },180);
   }
   render();
 
@@ -287,6 +328,10 @@ window.app = (function(){
   var CUR=null;
   function enter(u){
     CUR=u;
+    // 彻底重置：先关掉二级页、清空内容，避免状态残留
+    var mv=document.getElementById('modview');
+    mv.classList.remove('show','in');
+    document.getElementById('mbody').innerHTML='';
     document.getElementById('deckview').style.display='none';
     document.querySelector('.bgtitle').style.display='none';
     document.querySelector('.hd').style.display='none';
@@ -297,6 +342,9 @@ window.app = (function(){
     document.getElementById('utask').textContent=u.out;
   }
   function back(){
+    var mv=document.getElementById('modview');
+    mv.classList.remove('show','in');
+    document.getElementById('mbody').innerHTML='';
     document.getElementById('unitview').classList.remove('show');
     document.getElementById('deckview').style.display='flex';
     document.querySelector('.bgtitle').style.display='flex';
@@ -340,12 +388,11 @@ window.app = (function(){
     mv.classList.remove('show');
     document.getElementById('mbody').innerHTML='';
   }
-  function back(){document.getElementById('unitview').style.display='none';var d=document.getElementById('deckview');d.style.display='flex';document.querySelector('.bgtitle').style.display='flex';document.querySelector('.hd').style.display='block';render();}
   function tgl(el){el.closest('.card').classList.toggle('closed')}
   function chk(btn){var c=btn.closest('.mbody');c.querySelectorAll('input[data-ans]').forEach(function(inp){var v=inp.getAttribute('data-ans').toLowerCase().split(',').map(function(s){return s.trim()});var u=inp.value.trim().toLowerCase();inp.classList.remove('ok','ko');if(u!==''){inp.classList.add(v.indexOf(u)>=0?'ok':'ko')}})}
   function clr(btn){var c=btn.closest('.mbody');c.querySelectorAll('input').forEach(function(i){i.value='';i.classList.remove('ok','ko')});var a=c.querySelector('.ans');if(a)a.classList.remove('show')}
   function shw(btn){var a=btn.closest('.mbody').querySelector('.ans');if(a)a.classList.add('show')}
-  return {back:back,mod:mod,modback:modback,chk:chk,clr:clr,shw:shw,enter:enter};
+  return {back:back,mod:mod,modback:modback,chk:chk,clr:clr,shw:shw,enter:enter,jump:jump};
 })();
 
 if ('serviceWorker' in navigator) {
