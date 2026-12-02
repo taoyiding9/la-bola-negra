@@ -149,7 +149,7 @@ html,body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-se
   <div class="hd">
     <div class="t1">la bola negra</div>
     <div class="t2">为了读懂 Lorca</div>
-    <div style="font-size:.5rem;color:rgba(255,255,255,.25);letter-spacing:.2em;margin-top:4px">v22</div>
+    <div style="font-size:.5rem;color:rgba(255,255,255,.25);letter-spacing:.2em;margin-top:4px">v23</div>
   </div>
   <div class="deckview" id="deckview">
     <div class="stack" id="stack"></div>
@@ -398,6 +398,20 @@ window.app = (function(){
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(e){console.log('SW fail', e)}) });
 }
+// 版本检查：发现线上版本更新，自动刷新一次（只刷一次，避免循环）
+(function(){
+  var KEY='bn_seen_version';
+  var CUR_VER='v22';
+  try{
+    var seen=localStorage.getItem(KEY);
+    if(seen && seen!==CUR_VER){
+      localStorage.setItem(KEY, CUR_VER);
+      location.reload();
+    } else if(!seen){
+      localStorage.setItem(KEY, CUR_VER);
+    }
+  }catch(e){}
+})();
 </script>
 </body>
 </html>
